@@ -1463,37 +1463,47 @@ function openEditModal(id) {
   openModal('editProductModal');
 }
 document.getElementById('editForm').addEventListener('submit', async function(e) {
-  e.preventDefault(); 
-  if (!ensureAuth()) return;
-  
+  e.preventDefault(); if (!ensureAuth()) return;
   const editId = document.getElementById('editId').value;
   const name = document.getElementById('editName').value.trim(); 
   const code = document.getElementById('editCode').value.trim();
   
   if (!name) return showToast("⚠️ اسم مطلوب", "warning");
 
-  // ✅ فلتر منع تكرار الباركود (مع استثناء المادة الحالية التي نقوم بتعديلها)
+  // ✅ التحقق من تكرار الباركود (مع استثناء المادة الحالية)
   if (code !== '') {
     const barcodeExists = Object.entries(currentData.prices || {}).some(([id, p]) => id !== editId && p.code && p.code.trim() === code);
-    if (barcodeExists) {
-      return showToast("❌ هذا الباركود مسجل مسبقاً لمادة أخرى!", "error");
-    }
+    if (barcodeExists) return showToast("❌ هذا الباركود مسجل مسبقاً لمادة أخرى!", "error");
   }
 
-  // ✅ فلتر منع تكرار الاسم (مع استثناء المادة الحالية)
+  // ✅ التحقق من تكرار الاسم (مع استثناء المادة الحالية)
   const nameExists = Object.entries(currentData.prices || {}).some(([id, p]) => id !== editId && p.name && p.name.trim().toLowerCase() === name.toLowerCase());
-  if (nameExists) {
-    return showToast("❌ توجد مادة أخرى مسجلة بنفس هذا الاسم!", "error");
-  }
+  if (nameExists) return showToast("❌ توجد مادة أخرى مسجلة بنفس هذا الاسم!", "error");
 
+  // ✅ فحص هل تم تغيير أي سعر؟
+  const oldP = currentData.prices[editId];
+  const priceChanged = 
+    Number(oldP.packetCost) !== safeNumber('editPacketCost') ||
+    Number(oldP.packetSell) !== safeNumber('editPacketSell') ||
+    Number(oldP.packetWholesale) !== safeNumber('editPacketWholesale') ||
+    Number(oldP.cartonCost) !== safeNumber('editCartonCost') ||
+    Number(oldP.cartonSell) !== safeNumber('editCartonSell') ||
+    Number(oldP.cartonWholesale) !== safeNumber('editCartonWholesale');
+
+  const nowStr = new Date().toLocaleString('ar-IQ');
+  
   const updated = {
-    name, 
-    code, 
+    name, code, 
     packetCost: safeNumber('editPacketCost'), packetSell: safeNumber('editPacketSell'), packetWholesale: safeNumber('editPacketWholesale'), packetStock: safeNumber('editPacketStock'),
     cartonCost: safeNumber('editCartonCost'), cartonSell: safeNumber('editCartonSell'), cartonWholesale: safeNumber('editCartonWholesale'), cartonStock: safeNumber('editCartonStock'), 
-    updatedAt: new Date().toLocaleString('ar-IQ')
+    updatedAt: nowStr
   };
-  
+
+  // إذا تغير السعر، نضيف تاريخ تغيير السعر
+  if (priceChanged) {
+    updated.priceUpdatedAt = nowStr;
+  }
+
   try { 
     await db.child("prices").child(editId).update(updated); 
     closeModal('editProductModal'); 
