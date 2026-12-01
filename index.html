@@ -1325,8 +1325,8 @@ function connectWithRetry(attempt) {
       db.child("prices").on("value", (s) => { currentData.prices = s.val() || {}; renderPrices(); updateDashboard(); });
     }).catch((error) => {
       lastConnectionError = error;
-      if (attempt < MAX) connectWithRetry(attempt + 1); else setStatus("❌ فشل: " + (error.code || error.message), "offline");
-    });
+
+        });
   }, delay);
 }
 function ensureAuth() { if (!isAuthReady || !db) { showToast("⚠️ غير جاهز", "warning"); return false; } return true; }
@@ -1397,8 +1397,8 @@ function renderPrices() {
     const priceDate = p.priceUpdatedAt ? p.priceUpdatedAt : '';
     const dateHtml = priceDate ? `<div style="font-size: 0.7em; color: var(--brass); font-weight: 700; margin-top: 4px;">📅 تعديل السعر: ${priceDate}</div>` : '';
 
+       const dateHtml = p.priceUpdatedAt ? '<div style="font-size: 0.7em; color: var(--brass); font-weight: 700; margin-top: 4px;">📅 تعديل السعر: ' + p.priceUpdatedAt + '</div>' : '';
     return '<tr><td data-label="المادة"><div class="product-name">' + escapeHtml(p.name) + dateHtml + '</div></td><td data-label="الباركود" style="font-family:monospace; font-weight:700;">' + escapeHtml(p.code || '—') + '</td>' + pCells + cCells + actionCell + '</tr>';
-async function adjustQty(id, type, amount) {
   if (!isAdmin || !ensureAuth()) return; const p = currentData.prices[id]; if (!p) return;
   const field = type === 'packet' ? 'packetStock' : 'cartonStock'; const n = Math.max(0, (Number(p[field]) || 0) + amount);
   try { await db.child("prices").child(id).update({ [field]: n, updatedAt: new Date().toLocaleString('ar-IQ') }); showToast("تم " + n, "success"); } catch (err) { showToast("تعذر: " + err.message, "error"); }
