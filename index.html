@@ -1472,18 +1472,15 @@ document.getElementById('editForm').addEventListener('submit', async function(e)
   
   if (!name) return showToast("⚠️ اسم مطلوب", "warning");
 
-  // ✅ التحقق من تكرار الباركود (مع استثناء المادة الحالية)
   if (code !== '') {
     const barcodeExists = Object.entries(currentData.prices || {}).some(([id, p]) => id !== editId && p.code && p.code.trim() === code);
     if (barcodeExists) return showToast("❌ هذا الباركود مسجل مسبقاً لمادة أخرى!", "error");
   }
 
-  // ✅ التحقق من تكرار الاسم (مع استثناء المادة الحالية)
   const nameExists = Object.entries(currentData.prices || {}).some(([id, p]) => id !== editId && p.name && p.name.trim().toLowerCase() === name.toLowerCase());
   if (nameExists) return showToast("❌ توجد مادة أخرى مسجلة بنفس هذا الاسم!", "error");
 
-  // ✅ فحص هل تم تغيير أي سعر؟
-  const oldP = currentData.prices[editId];
+  const oldP = currentData.prices[editId] || {};
   const priceChanged = 
     Number(oldP.packetCost) !== safeNumber('editPacketCost') ||
     Number(oldP.packetSell) !== safeNumber('editPacketSell') ||
@@ -1501,7 +1498,6 @@ document.getElementById('editForm').addEventListener('submit', async function(e)
     updatedAt: nowStr
   };
 
-  // إذا تغير السعر، نضيف تاريخ تغيير السعر
   if (priceChanged) {
     updated.priceUpdatedAt = nowStr;
   }
