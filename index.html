@@ -1393,9 +1393,11 @@ function renderPrices() {
       cCells = '<td data-label="كارتون"><div class="price-box"><span class="price-sell" style="font-size:1em;">' + formatIQD(cSell) + '</span></div></td><td data-label="مخزون"><span class="stock-badge ' + badge(cS) + '">' + cS + '</span></td>';
       actionCell = '';
     }
-    return '<tr><td data-label="المادة"><div class="product-name">' + escapeHtml(p.name) + '</div></td><td data-label="الباركود" style="font-family:monospace; font-weight:700;">' + escapeHtml(p.code || '—') + '</td>' + pCells + cCells + actionCell + '</tr>';
-  }).join('');
-}
+       // استخراج تاريخ آخر تعديل للسعر (إذا وجد)
+    const priceDate = p.priceUpdatedAt ? p.priceUpdatedAt : '';
+    const dateHtml = priceDate ? `<div style="font-size: 0.7em; color: var(--brass); font-weight: 700; margin-top: 4px;">📅 تعديل السعر: ${priceDate}</div>` : '';
+
+    return '<tr><td data-label="المادة"><div class="product-name">' + escapeHtml(p.name) + dateHtml + '</div></td><td data-label="الباركود" style="font-family:monospace; font-weight:700;">' + escapeHtml(p.code || '—') + '</td>' + pCells + cCells + actionCell + '</tr>';
 async function adjustQty(id, type, amount) {
   if (!isAdmin || !ensureAuth()) return; const p = currentData.prices[id]; if (!p) return;
   const field = type === 'packet' ? 'packetStock' : 'cartonStock'; const n = Math.max(0, (Number(p[field]) || 0) + amount);
